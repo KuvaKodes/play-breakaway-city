@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Breakaway City</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ff7417%22/%3E%3Crect x=%225%22 y=%220%22 width=%222%22 height=%2216%22 fill=%22%23111%22/%3E%3Crect x=%229%22 y=%220%22 width=%222%22 height=%2216%22 fill=%22%23111%22/%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-BVXIXtca.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cnyjdpep.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="vignette"></div>
+    <div id="impact-flash"></div>
+    <div id="dmgdir"></div>
+    <div id="aim-warn"></div>
+    <div id="scope" class="hidden" aria-hidden="true">
+      <div class="scope-lens"><i class="sc-h"></i><i class="sc-v"></i><i class="sc-dots"></i><b></b></div>
+      <div class="scope-read"><span id="scope-range">— m</span><span id="scope-state" data-s="ok">READY</span><span id="scope-rounds"></span></div>
+    </div>
+
+    <div id="sys">
+      <button id="pause-btn" type="button" aria-label="Pause (P or Esc)" title="Pause (P / Esc)"><span class="pz-ico" aria-hidden="true"></span><kbd>P</kbd></button>
+      <button id="mute-btn" type="button" aria-label="Mute all sound (M)" title="Mute all sound (M)"><span class="spk" aria-hidden="true"></span><kbd>M</kbd></button>
+    </div>
+    <div id="district" aria-live="polite">—</div>
+
+    <div id="heat-panel" data-state="calm" aria-live="polite">
+      <div class="heat-row">
+        <div id="heat-pips" aria-label="Heat level"><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="heli-ind" title="Police helicopter (hold B to look)">HELI <kbd>B</kbd></span>
+      </div>
+      <div id="heat-state"></div>
+      <div id="escape"><i id="escape-fill"></i></div>
+    </div>
+    <div id="warnings"></div>
+
+    <div id="score-box">
+      <div id="score">0</div>
+      <div id="mult-row"><span id="combo"></span><span id="mult">×1.0</span></div>
+      <div id="chain" aria-live="polite"><span class="chain-label">SKILL CHAIN</span><span id="chain-n">×2</span><span id="chain-pts">+0</span><div class="chain-track"><i id="chain-fill"></i></div></div>
+      <div id="feed"></div>
+    </div>
+
+    <div id="bottomleft">
+      <div id="mapwrap"><canvas id="minimap" width="200" height="200"></canvas><div id="compass">N</div></div>
+      <div id="vitals">
+        <div class="vital" id="hp-row"><label>HEALTH</label><div class="track"><i id="hp-fill" class="fill hp"></i></div></div>
+        <div class="vital" id="veh-row"><label id="veh-name">CAR</label><div class="track"><i id="veh-fill" class="fill veh"></i></div></div>
+      </div>
+    </div>
+
+    <div id="bottomright">
+      <div id="car-panel">
+        <div class="speed-row"><div id="speed">0</div><div class="speed-side"><span id="gear" class="gear-n">N</span><span class="unit">KM/H</span></div></div>
+        <div class="mini"><label id="nitro-label">NITRO <kbd>SHIFT</kbd></label><div class="track"><i id="nitro-fill" class="fill nitro"></i></div></div>
+        <div class="mini" id="gun-mini"><label>BLASTER <kbd>LMB</kbd></label><div class="track"><i id="gun-fill" class="fill gun"></i></div></div>
+      </div>
+      <div id="foot-panel" class="hidden">
+        <div id="wslots"></div>
+        <div class="w-name"><span id="weapon-name">ARC CARBINE</span><span id="weapon-role">Automatic</span></div>
+        <div id="ammo"><span id="mag">24</span><span id="reserve">/ 120</span></div>
+        <div id="rounds"></div>
+        <div id="charge" class="hidden"><i id="charge-fill"></i><span>CHARGE</span></div>
+        <div id="reload-hint" class="hidden"></div>
+      </div>
+    </div>
+
+    <div id="crosshair" class="hidden"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><b></b></div>
+    <div id="hitmarker"></div>
+    <div id="contest" class="hidden" aria-live="assertive">
+      <div class="ct-head"><span id="ct-label">STUBBORN DRIVER</span><span id="ct-pips"></span></div>
+      <div class="ct-bar"><i id="ct-zone"></i><b id="ct-needle"></b></div>
+      <div class="ct-foot"><span id="ct-key"><kbd>E</kbd> PULL IN GREEN</span><span>WASD · LET GO</span><span id="ct-slips">1 SLIP ALLOWED</span></div>
+      <div class="ct-time"><i id="ct-time"></i></div>
+    </div>
+    <div id="prompt" class="hidden"><span id="prompt-text"></span><i class="pbar"><b id="prompt-bar"></b></i></div>
+    <div id="controls-hint"></div>
+    <div id="bubbles"></div>
+  </div>
+
+  <div id="title" class="overlay">
+    <div class="title-inner">
+      <div class="kicker">AN ARCADE PURSUIT</div>
+      <h1>BREAKAWAY<span>CITY</span></h1>
+      <div class="tagline">Outrun. Outgun. Break away.</div>
+      <button id="t-play" type="button" class="play"><span>PLAY</span><kbd>ENTER</kbd></button>
+      <div class="title-sub">Every run starts somewhere new, with the police already behind you.</div>
+      <div class="title-controls">
+        <span><kbd>W</kbd> drive</span><span><kbd>S</kbd> brake</span><span><kbd>Z</kbd> reverse</span><span><kbd>E</kbd> in / out</span><span><kbd>P</kbd> pause &amp; help</span>
+      </div>
+    </div>
+    <div id="loading">BUILDING CITY…</div>
+  </div>
+
+  <div id="pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="panel pause-panel">
+      <header class="pause-head">
+        <div>
+          <h2 id="pause-title">PAUSED</h2>
+          <div id="pause-sub" class="pause-sub"></div>
+        </div>
+        <div class="buttons pause-actions">
+          <button id="resume" type="button" class="primary">RESUME <kbd>P</kbd></button>
+          <button id="restart" type="button">QUIT TO TITLE <kbd>R</kbd></button>
+        </div>
+      </header>
+      <div class="pause-grid">
+        <section class="group help" id="help" aria-labelledby="g-drive">
+          <h3 id="g-drive">Driving</h3>
+          <dl class="keys">
+            <dt><kbd>W</kbd></dt><dd>Throttle (release to coast)</dd>
+            <dt><kbd>S</kbd></dt><dd>Brake &amp; hold stopped</dd>
+            <dt><kbd>Z</kbd></dt><dd>Reverse</dd>
+            <dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer</dd>
+            <dt><kbd>SPACE</kbd></dt><dd>Handbrake drift</dd>
+            <dt><kbd>SHIFT</kbd></dt><dd>Nitro</dd>
+            <dt><kbd>LMB</kbd></dt><dd>Blaster (armed cars)</dd>
+            <dt><kbd>C</kbd> <kbd>V</kbd></dt><dd>Look back · wide view</dd>
+            <dt><kbd>X</kbd></dt><dd>Hold to recover when stuck</dd>
+          </dl>
+        </section>
+        <section class="group help" aria-labelledby="g-foot">
+          <h3 id="g-foot">On foot</h3>
+          <dl class="keys">
+            <dt><kbd>LMB</kbd> <kbd>RMB</kbd></dt><dd>Fire · aim (scope on 4)</dd>
+            <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Weapons (or wheel)</dd>
+            <dt><kbd>SHIFT</kbd></dt><dd>Sprint</dd>
+            <dt><kbd>C</kbd>/<kbd>CTRL</kbd></dt><dd>Crouch · tap while sprinting to slide</dd>
+            <dt><kbd>SPACE</kbd> <kbd>R</kbd></dt><dd>Jump · reload</dd>
+            <dt><kbd>E</kbd></dt><dd>Take a car — some drivers fight back: press <kbd>E</kbd> in the green</dd>
+            <dt><kbd>E</kbd></dt><dd>Yellow ladder · <kbd>W</kbd><kbd>S</kbd> climb · <kbd>SHIFT</kbd> faster · <kbd>SPACE</kbd> drop (high falls hurt)</dd>
+          </dl>
+          <p class="ranges">Effective range (full damage): Carbine 30 m · Hailstorm 6 m · Lance 45 m · Longshot 110 m · Thumper 30 m. Beyond it damage falls off and the reticle turns amber.</p>
+        </section>
+        <section class="group help" aria-labelledby="g-air">
+          <h3 id="g-air">Helicopter</h3>
+          <dl class="keys">
+            <dt><kbd>SPACE</kbd> <kbd>C</kbd></dt><dd>Climb · descend (after the rotor spools up)</dd>
+            <dt><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd></dt><dd>Fly forward / back · turn · <kbd>SHIFT</kbd> fast</dd>
+            <dt><kbd>E</kbd></dt><dd>Board · exit on flat ground or a roof with yellow corners</dd>
+            <dt><kbd>X</kbd> <kbd>RMB</kbd></dt><dd>Hold to recover when ditched · look around</dd>
+          </dl>
+        </section>
+        <section class="group help tips" aria-labelledby="g-alive">
+          <h3 id="g-alive">Breaking away</h3>
+          <ul>
+            <li>Break sight to start a <b>search</b>. Nearby officers can hear shots. Stay out of sight until the meter fills.</li>
+            <li>Heat brings tougher units: pursuit specials that spin you, ram SUVs, armed interceptors and the helicopter, then armored trucks with marksmen. A red laser means aim is coming: get behind cover.</li>
+            <li>Green beacons are <b>repair stops</b>: stop on the pad when nobody is watching. Swap cars or repair with no heat to shake patrols.</li>
+            <li><b>THUMPER</b> canisters stall engines. Near misses, drifts and air fill nitro.</li>
+            <li>Lit doorways are <b>open</b>: supplies, cover, often a back door. Cars stay out; officers follow, search rooms and climb ladders.</li>
+            <li><b>Precincts</b> (blue shields) keep a guarded helicopter. Taking it trips the alarm and the air unit gives chase.</li>
+          </ul>
+        </section>
+        <section class="group settings" aria-labelledby="g-set">
+          <h3 id="g-set">Settings</h3>
+          <label class="row"><span>Master</span><input id="vol-master" type="range" min="0" max="1" step="0.05"><output for="vol-master"></output></label>
+          <label class="row"><span>Effects</span><input id="vol-effects" type="range" min="0" max="1" step="0.05"><output for="vol-effects"></output></label>
+          <label class="row"><span>Music</span><input id="vol-music" type="range" min="0" max="1" step="0.05"><output for="vol-music"></output></label>
+          <label class="row"><span>Sirens</span><input id="vol-siren" type="range" min="0" max="1" step="0.05"><output for="vol-siren"></output></label>
+          <label class="row"><span>Camera shake</span><input id="shake" type="range" min="0" max="1" step="0.05"><output for="shake"></output></label>
+          <label class="row"><span>Mouse sensitivity</span><input id="sens" type="range" min="0.3" max="2.5" step="0.05"><output for="sens"></output></label>
+          <div class="checks">
+            <label class="row check"><input id="mute" type="checkbox"><span>Mute <kbd>M</kbd></span></label>
+            <label class="row check"><input id="wide" type="checkbox"><span>Wide view <kbd>V</kbd></span></label>
+            <label class="row check"><input id="autodrive" type="checkbox"><span>Auto-drive</span></label>
+            <label class="row check"><input id="quality" type="checkbox" checked><span>High quality</span></label>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="dead" class="overlay hidden">
+    <div class="panel dead-panel">
+      <h2 id="dead-title">WRECKED</h2>
+      <div id="dead-stats"></div>
+      <div class="buttons"><button id="dead-restart" type="button" class="primary">NEW RUN <kbd>ENTER</kbd></button><button id="dead-title-btn" type="button">TITLE <kbd>ESC</kbd></button></div>
+    </div>
+  </div>
+
+</body>
+</html>
